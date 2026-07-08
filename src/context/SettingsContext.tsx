@@ -124,46 +124,20 @@ const makeSampleDate = (daysAgo: number, hour: number, minute: number) => {
 };
 
 const SAMPLE_RECORDS: BloodSugarRecord[] = [
-  {
-    id: 'sample-1',
-    value: 80.2,
-    unit: 'mg/dL',
-    condition: 'fasting',
-    date: makeSampleDate(0, 8, 18),
-    note: '',
-  },
-  {
-    id: 'sample-2',
-    value: 110.3,
-    unit: 'mg/dL',
-    condition: 'afterMeal2h',
-    date: makeSampleDate(1, 19, 32),
-    note: '',
-  },
-  {
-    id: 'sample-3',
-    value: 120.7,
-    unit: 'mg/dL',
-    condition: 'afterMeal1h',
-    date: makeSampleDate(2, 7, 24),
-    note: '',
-  },
-  {
-    id: 'sample-4',
-    value: 95.0,
-    unit: 'mg/dL',
-    condition: 'beforeMeal',
-    date: makeSampleDate(3, 12, 0),
-    note: '',
-  },
-  {
-    id: 'sample-5',
-    value: 88.5,
-    unit: 'mg/dL',
-    condition: 'default',
-    date: makeSampleDate(4, 9, 45),
-    note: '',
-  },
+  // ── Today ──────────────────────────────────────────────────
+  { id: 'sample-t1', value: 78.5,  unit: 'mg/dL', condition: 'fasting',     date: makeSampleDate(0,  7, 10), note: 'Morning fasting' },
+  { id: 'sample-t2', value: 142.0, unit: 'mg/dL', condition: 'afterMeal1h', date: makeSampleDate(0, 13, 15), note: 'After lunch' },
+  { id: 'sample-t3', value: 118.3, unit: 'mg/dL', condition: 'afterMeal2h', date: makeSampleDate(0, 14, 20), note: '' },
+  { id: 'sample-t4', value: 92.1,  unit: 'mg/dL', condition: 'beforeMeal',  date: makeSampleDate(0, 18, 30), note: 'Before dinner' },
+  // ── Yesterday ──────────────────────────────────────────────
+  { id: 'sample-y1', value: 82.0,  unit: 'mg/dL', condition: 'fasting',      date: makeSampleDate(1,  7, 5),  note: '' },
+  { id: 'sample-y2', value: 105.4, unit: 'mg/dL', condition: 'beforeMeal',   date: makeSampleDate(1, 12, 0),  note: 'Before lunch' },
+  { id: 'sample-y3', value: 128.7, unit: 'mg/dL', condition: 'afterMeal1h',  date: makeSampleDate(1, 13, 10), note: '' },
+  { id: 'sample-y4', value: 115.2, unit: 'mg/dL', condition: 'afterMeal2h',  date: makeSampleDate(1, 14, 15), note: '' },
+  // ── 2 Days Ago ─────────────────────────────────────────────
+  { id: 'sample-2a', value: 90.0,  unit: 'mg/dL', condition: 'beforeExercise', date: makeSampleDate(2, 8, 30),  note: 'Morning run prep' },
+  { id: 'sample-2b', value: 75.5,  unit: 'mg/dL', condition: 'afterExercise',  date: makeSampleDate(2, 9, 45),  note: 'After 5km run' },
+  { id: 'sample-2c', value: 98.3,  unit: 'mg/dL', condition: 'default',        date: makeSampleDate(2, 15, 0),  note: '' },
 ];
 
 const SettingsContext = createContext<SettingsContextType>({

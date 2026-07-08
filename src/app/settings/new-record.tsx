@@ -8,7 +8,7 @@ import {
   Modal,
   StatusBar,
   TextInput,
-  Alert,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -26,7 +26,10 @@ import WheelPicker from '../../components/WheelPicker';
 
 export default function NewRecordScreen() {
   const router = useRouter();
-  const { editId } = useLocalSearchParams<{ editId?: string }>();
+  const params = useLocalSearchParams<{ editId?: string }>();
+  // editId can be string | string[] depending on Expo Router version; resolve to plain string
+  const rawEditId = params.editId;
+  const editId: string | undefined = Array.isArray(rawEditId) ? rawEditId[0] : rawEditId;
   const { unit, setUnit, addRecord, updateRecord, deleteRecord, records } = useSettings();
 
   const isEditing = !!editId;
@@ -34,6 +37,7 @@ export default function NewRecordScreen() {
 
   const [condition, setCondition] = useState<ConditionKey>(existingRecord?.condition ?? 'default');
   const [showConditionModal, setShowConditionModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const defaultValue = existingRecord
     ? String(existingRecord.value)
@@ -108,22 +112,34 @@ export default function NewRecordScreen() {
     router.back();
   };
 
+  const confirmDelete = () => {
+    if (!editId) return;
+    deleteRecord(editId);
+    setTimeout(() => {
+      router.replace('/(tabs)/tracker');
+    }, 50);
+  };
+
   const handleDelete = () => {
-    Alert.alert(
-      'Delete Record',
-      'Are you sure you want to delete this record?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            if (editId) deleteRecord(editId);
-            router.back();
+    if (!editId) return;
+    if (Platform.OS === 'web') {
+      // Alert.alert doesn't work on web — use a custom modal instead
+      setShowDeleteModal(true);
+    } else {
+      const { Alert } = require('react-native');
+      Alert.alert(
+        'Delete Record',
+        'Are you sure you want to delete this record?',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Delete',
+            style: 'destructive',
+            onPress: confirmDelete,
           },
-        },
-      ]
-    );
+        ]
+      );
+    }
   };
 
   const decrementValue = () => {
@@ -179,8 +195,9 @@ export default function NewRecordScreen() {
           </TouchableOpacity>
           <Text style={styles.headerTitle}>{isEditing ? 'Edit Record' : 'New Record'}</Text>
           {isEditing && (
-            <TouchableOpacity onPress={handleDelete} style={styles.deleteButton}>
-              <MaterialCommunityIcons name="trash-can-outline" size={22} color="#EF5350" />
+            <TouchableOpacity onPress={handleDelete} style={styles.deleteHeaderButton}>
+              <MaterialCommunityIcons name="trash-can-outline" size={20} color="#EF5350" />
+              <Text style={styles.deleteHeaderText}>Delete</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -281,6 +298,13 @@ export default function NewRecordScreen() {
             <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
               <Text style={styles.saveButtonText}>{isEditing ? 'UPDATE' : 'SAVE'}</Text>
             </TouchableOpacity>
+
+            {isEditing && (
+              <TouchableOpacity style={styles.deleteRecordButton} onPress={handleDelete}>
+                <MaterialCommunityIcons name="trash-can-outline" size={20} color="#EF5350" />
+                <Text style={styles.deleteRecordButtonText}>DELETE RECORD</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -314,6 +338,27 @@ export default function NewRecordScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Delete Confirmation Modal (cross-platform, works on web) */}
+      <Modal visible={showDeleteModal} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.deleteModalContent}>
+            <View style={styles.deleteModalIconWrap}>
+              <MaterialCommunityIcons name="trash-can-outline" size={36} color="#EF5350" />
+            </View>
+            <Text style={styles.deleteModalTitle}>Delete Record?</Text>
+            <Text style={styles.deleteModalBody}>
+              This record will be permanently removed. This action cannot be undone.
+            </Text>
+            <TouchableOpacity style={styles.deleteModalConfirmBtn} onPress={() => { setShowDeleteModal(false); confirmDelete(); }}>
+              <Text style={styles.deleteModalConfirmText}>DELETE</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.deleteModalCancelBtn} onPress={() => setShowDeleteModal(false)}>
+              <Text style={styles.deleteModalCancelText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -342,6 +387,39 @@ const styles = StyleSheet.create({
   deleteButton: {
     padding: 4,
     marginLeft: 8,
+  },
+  deleteHeaderButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(239,83,80,0.12)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 20,
+    gap: 4,
+    marginLeft: 8,
+  },
+  deleteHeaderText: {
+    color: '#EF5350',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  deleteRecordButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(239,83,80,0.1)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(239,83,80,0.4)',
+    borderRadius: 12,
+    paddingVertical: 14,
+    marginTop: 12,
+    gap: 8,
+  },
+  deleteRecordButtonText: {
+    color: '#EF5350',
+    fontSize: 16,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
   scrollContent: {
     padding: 16,
@@ -568,5 +646,61 @@ const styles = StyleSheet.create({
   modalConditionTextActive: {
     color: '#2EC4A5',
     fontWeight: '700',
+  },
+  deleteModalContent: {
+    width: '80%',
+    backgroundColor: '#252D44',
+    borderRadius: 24,
+    padding: 28,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(239,83,80,0.25)',
+  },
+  deleteModalIconWrap: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: 'rgba(239,83,80,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  deleteModalTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    marginBottom: 10,
+  },
+  deleteModalBody: {
+    fontSize: 14,
+    color: '#8E9299',
+    textAlign: 'center',
+    lineHeight: 21,
+    marginBottom: 24,
+  },
+  deleteModalConfirmBtn: {
+    width: '100%',
+    backgroundColor: '#EF5350',
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  deleteModalConfirmText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  deleteModalCancelBtn: {
+    width: '100%',
+    backgroundColor: 'transparent',
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  deleteModalCancelText: {
+    color: '#8E9299',
+    fontSize: 15,
+    fontWeight: '600',
   },
 });
